@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <!-- ★ 追加：iframe内での表示を許可 -->
+  <meta http-equiv="Content-Security-Policy" content="frame-ancestors *;">
+  <title>CRRT VCM 持続投与シミュレーター</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>CRRT VCM 持続投与シミュレーター</title>
+<style>
+  :root{--primary:#1e3a5f;--accent:#2563eb;--success:#059669;--warn:#d97706;--danger:#dc2626;--bg:#f0f4f8;--card:#fff;--text:#1a202c;--muted:#64748b;--border:#d1d9e6;--radius:8px;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI','Meiryo','Yu Gothic',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:10px;font-size:14px;-webkit-tap-highlight-color:transparent;overflow-x:hidden;}
+  .container{max-width:1100px;margin:0 auto;}
+  h1{text-align:center;color:var(--primary);font-size:1.25em;padding:10px 0;border-bottom:3px solid var(--accent);margin-bottom:14px;}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 3px rgba(0,0,0,.1);padding:14px;margin-bottom:12px;}
+  .card h2{font-size:1em;color:var(--accent);margin-bottom:10px;padding-bottom:4px;border-bottom:2px solid var(--accent);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  @media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr;}}
+  label{display:block;font-size:.85em;color:var(--muted);margin-bottom:2px;}
+  input[type="number"],select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:4px;font-size:1em;background:#fff;-webkit-appearance:none;}
+  input[type="number"]:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15);}
+  .form-group{margin-bottom:8px;}
+  .btn{display:inline-block;padding:12px 30px;border:none;border-radius:var(--radius);font-size:1em;font-weight:bold;cursor:pointer;transition:.2s;touch-action:manipulation;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover,.btn-primary:active{background:#1d4ed8;}
+  .btn-sm{padding:6px 14px;font-size:.85em;border-radius:4px;}
+  .btn-outline{background:transparent;border:1px solid var(--accent);color:var(--accent);}
+  .btn-outline:hover,.btn-outline:active{background:var(--accent);color:#fff;}
+  .btn-center{text-align:center;margin:12px 0;}
+  .result-box{border-radius:var(--radius);padding:14px;margin:8px 0;text-align:center;}
+  .result-box-ld{background:#fffbeb;border:2px solid #f59e0b;}
+  .result-box-ld .big{font-size:1.35em;font-weight:bold;color:#b45309;}
+  .result-box-maint{background:#f0fdf4;border:2px solid var(--success);}
+  .result-box-maint .big{font-size:1.35em;font-weight:bold;color:var(--success);}
+  .slider-wrap{padding:8px 0;}
+  .slider-wrap input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:6px;outline:none;cursor:pointer;}
+  .slider-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;}
+  .slider-wrap input[type="range"]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;}
+  .slider-labels{display:flex;justify-content:space-between;font-size:.78em;color:var(--muted);margin-top:4px;}
+  .slider-info{background:#f1f5f9;border-radius:6px;padding:12px 16px;margin-top:10px;text-align:center;}
+  .slider-info .current-val{font-size:1.25em;font-weight:bold;color:var(--primary);}
+  .slider-info .sub-val{font-size:.88em;color:var(--muted);margin-top:4px;}
+  .warn{color:var(--warn);font-size:.85em;}
+  .note{color:var(--muted);font-size:.82em;margin-top:4px;}
+  .pk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:8px;}
+  .pk-item{background:#f1f5f9;border-radius:4px;padding:8px;text-align:center;}
+  .pk-item .val{font-size:1em;font-weight:bold;color:var(--primary);}
+  .pk-item .lbl{font-size:.76em;color:var(--muted);}
+  #results{display:none;}
+  canvas{width:100%;height:auto;display:block;margin-top:8px;cursor:crosshair;touch-action:none;}
+  .dose-section{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:700px){.dose-section{grid-template-columns:1fr;}}
+  .tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:.78em;}
+  .tag-blue{background:#dbeafe;color:#1e40af;}
+  .tag-green{background:#d1fae5;color:#065f46;}
+  .tag-orange{background:#ffedd5;color:#9a3412;}
+  .tag-red{background:#fee2e2;color:#991b1b;}
+  .notes-list{list-style:none;}
+  .notes-list li{padding:3px 0;padding-left:18px;position:relative;font-size:.88em;}
+  .notes-list li::before{content:"⚠";position:absolute;left:0;}
+  .low-warn{background:#eff6ff;border:2px solid #3b82f6;border-radius:var(--radius);padding:10px 14px;margin-top:8px;font-size:.88em;color:#1e40af;text-align:center;}
+  .soft-warn{background:#fffbeb;border:2px solid #f59e0b;border-radius:var(--radius);padding:10px 14px;margin-top:8px;font-size:.88em;color:#92400e;text-align:center;}
+  .hard-warn{background:#fee2e2;border:2px solid #ef4444;border-radius:var(--radius);padding:10px 14px;margin-top:8px;font-size:.88em;color:#991b1b;text-align:center;font-weight:bold;}
+  .diff-warn{background:#f0f9ff;border:1px solid #93c5fd;border-radius:4px;padding:6px 10px;margin-top:6px;font-size:.85em;color:#1e40af;text-align:center;}
+  .limit-legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:.82em;}
+  .limit-legend span{display:flex;align-items:center;gap:4px;}
+  .limit-dot{width:12px;height:12px;border-radius:2px;display:inline-block;}
+  .chart-hint{text-align:center;font-size:.82em;color:var(--accent);margin-top:4px;font-style:italic;}
+  .chart-legend-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;margin-top:10px;font-size:.78em;color:#475569;}
+  .chart-legend-bar .lg-item{display:flex;align-items:center;gap:4px;white-space:nowrap;}
+  .chart-legend-bar .lg-swatch{width:14px;height:10px;border-radius:2px;flex-shrink:0;}
+  .chart-legend-bar .lg-line{width:18px;height:0;border-top:2px dashed;flex-shrink:0;}
+  .chart-legend-bar .lg-diamond{width:10px;height:10px;transform:rotate(45deg);flex-shrink:0;margin:0 2px;}
+  .exceed-note{background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:8px 12px;margin-top:8px;font-size:.85em;color:#9a3412;text-align:center;}
+
+  .model-cards{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+  .model-card{flex:1;min-width:160px;padding:12px 14px;border:2px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all .2s;background:#fff;position:relative;}
+  .model-card:hover{border-color:var(--accent);background:#f8faff;}
+  .model-card.active{border-color:var(--accent);background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .model-card input[type=radio]{position:absolute;opacity:0;width:0;height:0;}
+  .model-card .mc-name{font-weight:bold;color:var(--primary);font-size:.95em;}
+  .model-card .mc-formula{font-size:.8em;color:var(--muted);margin-top:2px;}
+  .model-card .mc-check{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;transition:.2s;}
+  .model-card.active .mc-check{border-color:var(--accent);background:var(--accent);color:#fff;}
+  .vd-display{background:#f1f5f9;border-radius:6px;padding:10px 16px;text-align:center;margin-top:6px;}
+  .vd-display .vd-val{font-size:1.2em;font-weight:bold;color:var(--primary);}
+  .vd-display .vd-formula{font-size:.85em;color:var(--muted);margin-top:2px;}
+  @media(max-width:700px){.model-cards{flex-direction:column;}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>💉 CRRT患者 バンコマイシン持続投与シミュレーター</h1>
+
+  <div class="card">
+    <h2>📐 PPKモデル選択（Vd算出方法）</h2>
+    <div class="model-cards" id="modelCards">
+      <label class="model-card active">
+        <input type="radio" name="vdModel" value="yasuhara" checked>
+        <div class="mc-check">✓</div>
+        <div class="mc-name">Yasuhara モデル</div>
+        <div class="mc-formula">Vd = 60.7 L（固定）</div>
+      </label>
+      <label class="model-card">
+        <input type="radio" name="vdModel" value="oshima">
+        <div class="mc-check">✓</div>
+        <div class="mc-name">Oshima モデル</div>
+        <div class="mc-formula">Vd = 1.261 × 体重 (kg)</div>
+      </label>
+      <label class="model-card">
+        <input type="radio" name="vdModel" value="winter">
+        <div class="mc-check">✓</div>
+        <div class="mc-name">Winter モデル</div>
+        <div class="mc-formula">Vd = 0.7 × 体重 (kg)</div>
+      </label>
+    </div>
+    <div class="vd-display">
+      <div class="vd-val" id="vdValue">Vd = 60.7 L</div>
+      <div class="vd-formula" id="vdFormula">Yasuhara: 固定値 60.7 L</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 入力パラメータ</h2>
+    <div class="grid3">
+      <div class="form-group">
+        <label>体重 (kg)</label>
+        <input type="number" id="weight" value="50" min="30" max="200" step="0.1" oninput="updateVdDisplay()">
+      </div>
+      <div class="form-group">
+        <label>CRRT条件</label>
+        <select id="preset" onchange="toggleCustom()">
+          <option value="1" selected>条件① Qd800/Qf800</option>
+          <option value="2">条件② Qd1200/Qf1200</option>
+          <option value="3">条件③ Qd1600/Qf1600</option>
+          <option value="4">条件④ Qd2400/Qf2400</option>
+          <option value="5">条件⑤ Qd3000/Qf3000</option>
+          <option value="0">カスタム</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>残存腎機能 CrCl (mL/min)</label>
+        <input type="number" id="crcl" value="0" min="0" max="60" step="0.1">
+      </div>
+    </div>
+    <div id="customRow" class="grid2" style="display:none;margin-top:8px;">
+      <div class="form-group">
+        <label>カスタム Qd (mL/h)</label>
+        <input type="number" id="customQd" value="1000" min="0" max="5000">
+      </div>
+      <div class="form-group">
+        <label>カスタム Qf (mL/h)</label>
+        <input type="number" id="customQf" value="500" min="0" max="5000">
+      </div>
+    </div>
+    <div class="btn-center">
+      <button class="btn btn-primary" onclick="runCalc()">▶ シミュレーション実行</button>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="result-box result-box-ld">
+      <div style="font-size:.9em;color:#92400e;font-weight:600;">★ ローディング推奨量</div>
+      <div class="big" id="recLD">--</div>
+      <div class="note" id="recLDDetail" style="color:#78350f;"></div>
+    </div>
+    <div class="result-box result-box-maint">
+      <div style="font-size:.9em;color:#065f46;font-weight:600;">★ 推奨 持続投与量</div>
+      <div class="big" id="recRate">--</div>
+      <div class="note" id="recDetail"></div>
+    </div>
+    <div id="exceedNote"></div>
+
+    <div class="card">
+      <h2>📊 薬物動態パラメータ</h2>
+      <div class="pk-grid" id="pkGrid"></div>
+    </div>
+
+    <div class="dose-section">
+      <div class="card">
+        <h2>💉 ローディング投与</h2>
+        <div id="ldInfo"></div>
+      </div>
+      <div class="card">
+        <h2>💧 持続投与量</h2>
+        <div id="maintInfo"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎚 投与速度調節 <button class="btn btn-sm btn-outline" onclick="resetSlider()">推奨値に戻す</button></h2>
+      <div class="limit-legend">
+        <span><span class="limit-dot" style="background:#dbeafe;border:1px solid #3b82f6;"></span>目標下限未満 &lt;20</span>
+        <span><span class="limit-dot" style="background:#d1fae5;border:1px solid #059669;"></span>目標範囲 20–25</span>
+        <span><span class="limit-dot" style="background:#fef3c7;border:1px solid #f59e0b;"></span>注意域 25–30</span>
+        <span><span class="limit-dot" style="background:#fee2e2;border:1px solid #ef4444;"></span>危険域 &gt;30</span>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="rateSlider" min="1" max="30" step="1" value="5" oninput="onSliderChange()">
+        <div class="slider-labels">
+          <span>1 mL/h</span>
+          <span id="sliderRec" style="color:var(--accent);font-weight:bold;">推奨: -- mL/h</span>
+          <span>30 mL/h</span>
+        </div>
+      </div>
+      <div class="slider-info">
+        <div class="current-val" id="sliderVal">-- mL/h（-- mg/h）</div>
+        <div class="sub-val" id="sliderSub"></div>
+      </div>
+      <div id="sliderDiffWarn"></div>
+      <div id="sliderLimitWarn"></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 血中濃度推移（グラフをタッチ/ホバーで濃度表示）</h2>
+      <canvas id="chart" width="1000" height="440"></canvas>
+      <div class="chart-legend-bar">
+        <span class="lg-item"><span class="lg-swatch" style="background:rgba(59,130,246,.25);border:1px solid #3b82f6;"></span>下限未満 &lt;20</span>
+        <span class="lg-item"><span class="lg-swatch" style="background:rgba(5,150,105,.3);border:1px solid #059669;"></span>目標帯 20–25</span>
+        <span class="lg-item"><span class="lg-swatch" style="background:rgba(251,191,36,.35);border:1px solid #f59e0b;"></span>注意域 25–30</span>
+        <span class="lg-item"><span class="lg-swatch" style="background:rgba(220,38,38,.25);border:1px solid #ef4444;"></span>危険域 &gt;30</span>
+        <span class="lg-item"><span class="lg-line" style="border-color:#d97706;"></span>ローディング終了</span>
+        <span class="lg-item"><span class="lg-diamond" style="background:#2563eb;"></span>採血推奨(+12h)</span>
+        <span class="lg-item"><span class="lg-swatch" style="background:#7c3aed;"></span>カーソル位置</span>
+      </div>
+      <div class="chart-hint">📱 グラフ上をタッチ or マウスで動かすと、任意時点の予測血中濃度を表示します</div>
+      <div class="note" style="margin-top:4px;">1コンパートメントモデルによる理論予測値。選択したPPKモデルのVd値を使用。</div>
+    </div>
+
+    <div class="card">
+      <h2>⚠ 注意事項</h2>
+      <ul class="notes-list" id="notesList"></ul>
+    </div>
+  </div>
+</div>
+
+<script>
+var SC=0.7, CONC=4.0, TARGET_CSS=25;
+var CSS_LOWER=20, CSS_SOFT=25, CSS_HARD=30;
+var LD_DOSE_PER_KG=30;
+var SLIDER_MAX=30;
+var PRESETS=[
+  {name:"①",qd:800,qf:800},
+  {name:"②",qd:1200,qf:1200},
+  {name:"③",qd:1600,qf:1600},
+  {name:"④",qd:2400,qf:2400},
+  {name:"⑤",qd:3000,qf:3000}
+];
+
+var vdModel='yasuhara';
+var currentResult=null, currentMaintMl=5, barTime=null, chartLayout={};
+
+function getVd(wt){
+  if(vdModel==='yasuhara') return 60.7;
+  if(vdModel==='oshima')   return 1.2614904*wt;
+  return 0.7*wt;
+}
+
+function selectModel(m){
+  vdModel=m;
+  var cards=document.querySelectorAll('#modelCards .model-card');
+  cards.forEach(function(c){
+    var r=c.querySelector('input[type=radio]');
+    if(r.value===m){c.classList.add('active');r.checked=true;}
+    else{c.classList.remove('active');r.checked=false;}
+  });
+  updateVdDisplay();
+}
+
+function updateVdDisplay(){
+  var wt=parseFloat(document.getElementById('weight').value)||50;
+  var vd=getVd(wt);
+  var names={yasuhara:'Yasuhara',oshima:'Oshima',winter:'Winter'};
+  var formulas={
+    yasuhara:'固定値 60.7 L',
+    oshima:'1.261 × '+wt.toFixed(1)+' kg = '+vd.toFixed(1)+' L',
+    winter:'0.7 × '+wt.toFixed(1)+' kg = '+vd.toFixed(1)+' L'
+  };
+  document.getElementById('vdValue').textContent='Vd = '+vd.toFixed(1)+' L';
+  document.getElementById('vdFormula').textContent=names[vdModel]+': '+formulas[vdModel];
+}
+
+document.querySelectorAll('#modelCards .model-card').forEach(function(card){
+  card.addEventListener('click',function(){
+    var r=card.querySelector('input[type=radio]');
+    selectModel(r.value);
+  });
+});
+
+function lhToMlMin(v){return v*1000/60;}
+function toggleCustom(){document.getElementById('customRow').style.display=document.getElementById('preset').value==='0'?'grid':'none';}
+function pickBag(d){var b=[100,250,500];for(var i=0;i<b.length;i++){if(d/b[i]<=10)return b[i];}return 500;}
+
+function getConcAtTime(r,ml,t){
+  var mg=ml*CONC, tL=r.ldTime, RL=r.ld/tL, ke=r.ke, cl=r.cl;
+  if(t<=0)return 0;
+  if(t<=tL)return(RL/cl)*(1-Math.exp(-ke*t));
+  var Ce=(RL/cl)*(1-Math.exp(-ke*tL)), d=t-tL;
+  return Ce*Math.exp(-ke*d)+(mg/cl)*(1-Math.exp(-ke*d));
+}
+
+function getCssZone(css){
+  if(css>CSS_HARD)return'hard';
+  if(css>CSS_SOFT)return'soft';
+  if(css>=CSS_LOWER)return'target';
+  return'low';
+}
+
+function simulate(wt,qd,qf,crcl){
+  var vd=getVd(wt);
+  var clC=SC*(qd+qf)/1000, clR=crcl*60/1000, cl=clC+clR;
+  var ke=cl/vd, hl=.693/ke, tss=4*hl;
+
+  var ld=Math.round(LD_DOSE_PER_KG*wt/250)*250;
+  ld=Math.max(750,Math.min(3000,ld));
+
+  var bag=pickBag(ld), ldConc=ld/bag, ldTime=Math.ceil(ld/1000);
+  var ldRateMl=bag/ldTime, ldRateMg=ld/ldTime;
+  var rawMl=TARGET_CSS*cl/CONC, maintMl=Math.round(rawMl), maintMg=maintMl*CONC;
+  var css=maintMg/cl, auc=css*24, bagDur=250/maintMl;
+  return{vd:vd,cl_crrt:clC,cl_res:clR,cl:cl,ke:ke,hl:hl,tss:tss,
+    ld:ld,bag:bag,ldConc:ldConc,ldTime:ldTime,ldRateMl:ldRateMl,ldRateMg:ldRateMg,
+    maintMl:maintMl,maintMg:maintMg,css:css,auc:auc,bagDur:bagDur,rawMl:rawMl,
+    wt:wt,qd:qd,qf:qf,crcl:crcl};
+}
+
+function runCalc(){
+  var wt=parseFloat(document.getElementById('weight').value)||50;
+  var pv=document.getElementById('preset').value,qd,qf;
+  if(pv==='0'){qd=parseFloat(document.getElementById('customQd').value)||1000;qf=parseFloat(document.getElementById('customQf').value)||500;}
+  else{var p=PRESETS[parseInt(pv)-1];qd=p.qd;qf=p.qf;}
+  var crcl=parseFloat(document.getElementById('crcl').value)||0;
+  var r=simulate(wt,qd,qf,crcl);
+  currentResult=r;barTime=null;
+  document.getElementById('results').style.display='block';
+
+  var sliderVal=Math.min(r.maintMl,SLIDER_MAX);
+  currentMaintMl=sliderVal;
+
+  document.getElementById('recLD').textContent=r.ld+' mg / 生食 '+r.bag+'mL　'+r.ldTime+'時間かけて投与';
+  document.getElementById('recLDDetail').textContent='投与速度 '+r.ldRateMl.toFixed(0)+' mL/h（'+r.ldRateMg.toFixed(0)+' mg/h）｜ 濃度 '+r.ldConc.toFixed(1)+' mg/mL ｜ '+LD_DOSE_PER_KG+'mg/kg×'+wt+'kg='+(LD_DOSE_PER_KG*wt).toFixed(0)+'mg→250mg刻み';
+
+  if(r.maintMl>SLIDER_MAX){
+    document.getElementById('recRate').textContent=r.maintMl+' mL/h（'+r.maintMg.toFixed(0)+' mg/h）※スライダー上限超過';
+    document.getElementById('exceedNote').innerHTML='<div class="exceed-note">⚠ 推奨投与速度（'+r.maintMl+' mL/h）がスライダー上限（'+SLIDER_MAX+' mL/h）を超えています。<br>スライダーは'+SLIDER_MAX+' mL/hに設定されています。投与量の妥当性を医師に確認してください。</div>';
+  }else{
+    document.getElementById('recRate').textContent=r.maintMl+' mL/h（'+r.maintMg.toFixed(0)+' mg/h）';
+    document.getElementById('exceedNote').innerHTML='';
+  }
+  var dispMl=sliderVal,dispMg=sliderVal*CONC,dispCss=dispMg/r.cl,dispAuc=dispCss*24;
+  document.getElementById('recDetail').textContent='VCM 1000mg+NS250mL（'+CONC+'mg/mL）｜日量 '+(dispMg*24).toFixed(0)+' mg/日 ｜ Css '+dispCss.toFixed(1)+' μg/mL ｜ AUC₂₄ '+dispAuc.toFixed(0);
+
+  var slider=document.getElementById('rateSlider');
+  slider.min=1;slider.max=SLIDER_MAX;slider.value=sliderVal;
+  document.getElementById('sliderRec').textContent='推奨: '+(r.maintMl<=SLIDER_MAX?r.maintMl:r.maintMl+'(上限'+SLIDER_MAX+')')+' mL/h';
+  updateSliderTrack(sliderVal,r);
+
+  var modelNames={yasuhara:'Yasuhara (60.7L固定)',oshima:'Oshima (1.261×BW)',winter:'Winter (0.7×BW)'};
+  var hasRRF=r.cl_res>0;
+  var pk=[
+    {l:'PPKモデル',v:modelNames[vdModel]},
+    {l:'Vd',v:r.vd.toFixed(1)+' L'},
+    {l:'SC',v:String(SC)},
+    {l:'CLcrrt',v:lhToMlMin(r.cl_crrt).toFixed(1)+' mL/min'}
+  ];
+  if(hasRRF)pk.push({l:'CLresidual',v:lhToMlMin(r.cl_res).toFixed(1)+' mL/min'});
+  pk.push(
+    {l:'CL_total',v:lhToMlMin(r.cl).toFixed(1)+' mL/min'},
+    {l:'Ke',v:r.ke.toFixed(5)+' h⁻¹'},
+    {l:'半減期 t½',v:r.hl.toFixed(1)+' h'},
+    {l:'定常到達',v:'≈'+r.tss.toFixed(0)+' h'}
+  );
+  document.getElementById('pkGrid').innerHTML=pk.map(function(i){return'<div class="pk-item"><div class="val">'+i.v+'</div><div class="lbl">'+i.l+'</div></div>';}).join('');
+
+  document.getElementById('ldInfo').innerHTML=
+    '<p>計算値('+LD_DOSE_PER_KG+'mg/kg): <b>'+(LD_DOSE_PER_KG*wt).toFixed(0)+' mg</b></p>'+
+    '<p>投与量(250mg刻み): <b>'+r.ld+' mg</b></p>'+
+    '<p>希釈: NS '+r.bag+'mL ('+r.ldConc.toFixed(1)+' mg/mL)</p>'+
+    '<p>投与時間: <b>'+r.ldTime+'時間</b></p>'+
+    '<p>投与速度: <b>'+r.ldRateMl.toFixed(0)+' mL/h</b> ('+r.ldRateMg.toFixed(0)+' mg/h)</p>'+
+    '<p class="warn">⚠ Red man syndrome予防: 1000mgあたり1時間以上</p>';
+
+  var notes=[
+    '1コンパートメントモデルに基づく理論値です。必ずTDMで確認してください。',
+    'PPKモデル: '+modelNames[vdModel]+'（Vd='+r.vd.toFixed(1)+' L）を使用。敗血症・浮腫等でVdは大きく変動し得ます。',
+    'CRRT中断・回路交換時は減量/中止を検討してください。',
+    'eGFR推算式はCRRT中は使用不可。蓄尿CrCl実測が原則です。',
+    'Css > 25 μg/mL（注意域）では早期TDMを推奨、Css > 30 μg/mL は危険域です。',
+    'Css < 20 μg/mL は目標下限未満です。投与量の増量を検討してください。',
+    '目標血中濃度: Css = 25 μg/mL（目標範囲 20–25 μg/mL）'
+  ];
+  if(hasRRF)notes.splice(3,0,'残存腎機能は経時変動します。48-72時間毎に再評価してください。');
+  document.getElementById('notesList').innerHTML=notes.map(function(n){return'<li>'+n+'</li>';}).join('');
+
+  updateSliderDependents(sliderVal);
+  document.getElementById('results').scrollIntoView({behavior:'smooth'});
+}
+
+function updateSliderTrack(ml,r){
+  var slider=document.getElementById('rateSlider');
+  var min=parseInt(slider.min),max=parseInt(slider.max);
+  var lowerMl=CSS_LOWER*r.cl/CONC;
+  var softMl=CSS_SOFT*r.cl/CONC;
+  var hardMl=CSS_HARD*r.cl/CONC;
+  var lowerPct=Math.max(0,Math.min(100,((lowerMl-min)/(max-min))*100));
+  var softPct=Math.max(0,Math.min(100,((softMl-min)/(max-min))*100));
+  var hardPct=Math.max(0,Math.min(100,((hardMl-min)/(max-min))*100));
+  slider.style.background='linear-gradient(to right, #93c5fd 0%, #93c5fd '+lowerPct+'%, #22c55e '+lowerPct+'%, #22c55e '+softPct+'%, #fbbf24 '+softPct+'%, #fbbf24 '+hardPct+'%, #f87171 '+hardPct+'%, #f87171 100%)';
+}
+
+function onSliderChange(){if(!currentResult)return;currentMaintMl=parseInt(document.getElementById('rateSlider').value);updateSliderDependents(currentMaintMl);}
+function resetSlider(){if(!currentResult)return;var v=Math.min(currentResult.maintMl,SLIDER_MAX);document.getElementById('rateSlider').value=v;currentMaintMl=v;updateSliderDependents(v);}
+
+function updateSliderDependents(ml){
+  var r=currentResult;currentMaintMl=ml;
+  var mg=ml*CONC,css=mg/r.cl,auc=css*24,bagDur=250/ml;
+  var isR=(ml===r.maintMl);
+  var isClipped=(r.maintMl>SLIDER_MAX&&ml===SLIDER_MAX);
+  var zone=getCssZone(css);
+
+  updateSliderTrack(ml,r);
+
+  document.getElementById('sliderVal').textContent=ml+' mL/h（'+mg.toFixed(0)+' mg/h）';
+
+  var statusTxt='',statusIcon='';
+  if(zone==='hard'){statusIcon='🚫';statusTxt='危険域 (>30 μg/mL)';}
+  else if(zone==='soft'){statusIcon='⚠️';statusTxt='注意域 (25-30 μg/mL)';}
+  else if(zone==='target'){
+    if(auc>=400&&auc<=600){statusIcon='✅';statusTxt='目標範囲内';}
+    else if(auc<400){statusIcon='⚠️';statusTxt='AUC目標下限未満';}
+    else{statusIcon='⚠️';statusTxt='AUC目標上限超過';}
+  }else{statusIcon='⚠️';statusTxt='目標下限未満 (<20 μg/mL)';}
+
+  document.getElementById('sliderSub').textContent='日量: '+(mg*24).toFixed(0)+' mg/日 ｜ Css: '+css.toFixed(1)+' μg/mL ｜ AUC₂₄: '+auc.toFixed(0)+' ｜ '+statusIcon+' '+statusTxt;
+
+  if(!isR&&!isClipped){var d=ml-r.maintMl;document.getElementById('sliderDiffWarn').innerHTML='<div class="diff-warn">推奨値（'+r.maintMl+' mL/h）から '+(d>0?'+':'')+d+' mL/h 変更中</div>';}
+  else if(isClipped){document.getElementById('sliderDiffWarn').innerHTML='<div class="diff-warn">⚠ 推奨値（'+r.maintMl+' mL/h）はスライダー上限（'+SLIDER_MAX+' mL/h）を超過。現在上限値で設定中。</div>';}
+  else document.getElementById('sliderDiffWarn').innerHTML='';
+
+  var warnHtml='';
+  if(zone==='low'){
+    warnHtml='<div class="low-warn">⚠️ <b>目標下限未満</b>: Css = '+css.toFixed(1)+' μg/mL（目標下限 20 μg/mL を下回っています）<br>治療効果が不十分となる可能性があります。投与量の増量を検討してください。</div>';
+  }else if(zone==='soft'){
+    warnHtml='<div class="soft-warn">⚠️ <b>注意域</b>: Css = '+css.toFixed(1)+' μg/mL（目標上限 25 μg/mL を超えています）<br>投与継続は可能ですが、TDMによる早期確認を推奨します。</div>';
+  }else if(zone==='hard'){
+    warnHtml='<div class="hard-warn">🚫 <b>危険域</b>: Css = '+css.toFixed(1)+' μg/mL（30 μg/mL を超えています）<br>腎毒性リスクが著しく上昇します。投与速度を下げてください。</div>';
+  }
+  document.getElementById('sliderLimitWarn').innerHTML=warnHtml;
+
+  var zoneTag='';
+  if(zone==='hard')zoneTag='<span class="tag tag-red">🚫 危険域</span>';
+  else if(zone==='soft')zoneTag='<span class="tag tag-orange">⚠ 注意域</span>';
+  else if(zone==='target')zoneTag='<span class="tag tag-green">✅ 目標範囲内</span>';
+  else zoneTag='<span class="tag tag-blue">⚠ 目標下限未満</span>';
+
+  document.getElementById('maintInfo').innerHTML=
+    '<p>理論計算値: '+r.rawMl.toFixed(2)+' mL/h → 推奨: <b>'+r.maintMl+' mL/h</b>'+(r.maintMl>SLIDER_MAX?' <span class="tag tag-orange">上限超過</span>':'')+'</p>'+
+    '<p>現在設定: <b>'+ml+' mL/h</b> ('+mg.toFixed(0)+' mg/h) ｜ <b>'+(mg*24).toFixed(0)+' mg/日</b></p>'+
+    '<p>Css: <b>'+css.toFixed(1)+' μg/mL</b> '+zoneTag+'</p>'+
+    '<p style="font-size:.85em;color:#64748b;">　目標範囲 '+CSS_LOWER+'–'+CSS_SOFT+' ｜ 注意域 '+CSS_SOFT+'–'+CSS_HARD+' ｜ 危険域 >'+CSS_HARD+'</p>'+
+    '<p>AUC₂₄: <b>'+auc.toFixed(0)+'</b> mg·h/L</p>'+
+    '<p>1バッグ(250mL): 約 '+bagDur.toFixed(1)+' 時間</p>'+
+    '<p><span class="tag tag-blue">採血推奨: 持続投与開始12時間後</span></p>'+
+    (isR||isClipped?'':'<p class="warn">⚠ 推奨値（'+r.maintMl+' mL/h）から変更されています</p>')+
+    (isClipped?'<p class="warn">⚠ 推奨値（'+r.maintMl+' mL/h）は上限（'+SLIDER_MAX+' mL/h）超過のため上限値で設定中</p>':'')+
+    (zone==='low'?'<p style="color:#1e40af;font-weight:bold;">⚠️ 目標下限未満：増量を検討してください</p>':'')+
+    (zone==='soft'?'<p style="color:#b45309;font-weight:bold;">⚠️ 注意域：早期TDMを推奨</p>':'')+
+    (zone==='hard'?'<p style="color:#dc2626;font-weight:bold;">🚫 危険域：減量を強く推奨</p>':'');
+  drawChart(r,ml);
+}
+
+function rrect(c,x,y,w,h,r2){c.beginPath();c.moveTo(x+r2,y);c.lineTo(x+w-r2,y);c.quadraticCurveTo(x+w,y,x+w,y+r2);c.lineTo(x+w,y+h-r2);c.quadraticCurveTo(x+w,y+h,x+w-r2,y+h);c.lineTo(x+r2,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r2);c.lineTo(x,y+r2);c.quadraticCurveTo(x,y,x+r2,y);c.closePath();}
+function drawDiamond(c,cx,cy,size,fill,stroke,lw){c.beginPath();c.moveTo(cx,cy-size);c.lineTo(cx+size*0.85,cy);c.lineTo(cx,cy+size);c.lineTo(cx-size*0.85,cy);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=lw||2;c.stroke();}}
+
+function drawChart(r,ml){
+  var cv=document.getElementById('chart'),dpr=window.devicePixelRatio||1;
+  var W=cv.clientWidth||1000,H=440;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  var c=cv.getContext('2d');c.scale(dpr,dpr);
+
+  var mg=ml*CONC,tL=r.ldTime,ke=r.ke,cl=r.cl;
+  var totalH=Math.max(48,Math.min(96,5*r.hl+tL+6));
+  var css=mg/cl;
+
+  var maxC=Math.max(CSS_HARD+5,35);
+  for(var t=0;t<=totalH;t+=.5){var v=getConcAtTime(r,ml,t);if(v>maxC)maxC=v;}
+  maxC=Math.max(maxC*1.12,CSS_HARD+8);
+
+  var pad={top:30,right:30,bottom:50,left:58};
+  var gW=W-pad.left-pad.right,gH=H-pad.top-pad.bottom;
+  chartLayout={pad:pad,gW:gW,gH:gH,totalH:totalH,maxC:maxC,W:W,H:H};
+
+  function xS(t2){return pad.left+(t2/totalH)*gW;}
+  function yS(v2){return pad.top+(1-v2/maxC)*gH;}
+
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+
+  if(CSS_HARD<maxC){c.fillStyle='rgba(220,38,38,.06)';c.fillRect(pad.left,pad.top,gW,yS(CSS_HARD)-pad.top);}
+  c.fillStyle='rgba(251,191,36,.08)';c.fillRect(pad.left,yS(CSS_HARD),gW,yS(CSS_SOFT)-yS(CSS_HARD));
+  c.fillStyle='rgba(5,150,105,.08)';c.fillRect(pad.left,yS(CSS_SOFT),gW,yS(CSS_LOWER)-yS(CSS_SOFT));
+  c.fillStyle='rgba(59,130,246,.04)';c.fillRect(pad.left,yS(CSS_LOWER),gW,yS(0)-yS(CSS_LOWER));
+
+  c.strokeStyle='#e2e8f0';c.lineWidth=.5;
+  for(var v3=0;v3<=maxC;v3+=5){c.beginPath();c.moveTo(pad.left,yS(v3));c.lineTo(W-pad.right,yS(v3));c.stroke();}
+  var xSt=totalH<=48?6:12;
+  for(var t3=0;t3<=totalH;t3+=xSt){c.beginPath();c.moveTo(xS(t3),pad.top);c.lineTo(xS(t3),H-pad.bottom);c.stroke();}
+
+  c.setLineDash([6,3]);
+  c.strokeStyle='rgba(220,38,38,.7)';c.lineWidth=2;
+  c.beginPath();c.moveTo(pad.left,yS(CSS_HARD));c.lineTo(W-pad.right,yS(CSS_HARD));c.stroke();
+  c.strokeStyle='rgba(217,119,6,.6)';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(pad.left,yS(CSS_SOFT));c.lineTo(W-pad.right,yS(CSS_SOFT));c.stroke();
+  c.strokeStyle='rgba(37,99,235,.5)';c.lineWidth=1.5;
+  c.beginPath();c.moveTo(pad.left,yS(CSS_LOWER));c.lineTo(W-pad.right,yS(CSS_LOWER));c.stroke();
+  c.setLineDash([]);
+
+  c.setLineDash([6,3]);c.strokeStyle='rgba(217,119,6,.55)';c.lineWidth=1.2;
+  c.beginPath();c.moveTo(xS(tL),pad.top);c.lineTo(xS(tL),H-pad.bottom);c.stroke();
+
+  var tSmp=tL+12,cSmp=null;
+  if(tSmp<=totalH){
+    cSmp=getConcAtTime(r,ml,tSmp);
+    c.strokeStyle='rgba(37,99,235,.5)';
+    c.beginPath();c.moveTo(xS(tSmp),pad.top);c.lineTo(xS(tSmp),H-pad.bottom);c.stroke();
+  }
+  c.setLineDash([]);
+
+  if(css>0&&css<maxC){
+    var cssZone=getCssZone(css);
+    c.setLineDash([3,3]);
+    c.strokeStyle=cssZone==='hard'?'rgba(220,38,38,.5)':cssZone==='soft'?'rgba(217,119,6,.5)':cssZone==='low'?'rgba(37,99,235,.5)':'rgba(30,58,95,.3)';
+    c.lineWidth=1;
+    c.beginPath();c.moveTo(pad.left,yS(css));c.lineTo(W-pad.right,yS(css));c.stroke();
+    c.setLineDash([]);
+    c.fillStyle=cssZone==='hard'?'rgba(220,38,38,.8)':cssZone==='soft'?'rgba(180,83,9,.8)':cssZone==='low'?'rgba(37,99,235,.8)':'rgba(30,58,95,.6)';
+    c.font='11px Segoe UI,Meiryo,sans-serif';c.textAlign='right';
+    c.fillText('Css='+css.toFixed(1),W-pad.right-4,yS(css)-5);
+  }
+
+  c.lineWidth=2.5;c.beginPath();
+  for(var t4=0;t4<=totalH;t4+=.25){
+    var cv2=getConcAtTime(r,ml,t4),x2=xS(t4),y2=yS(cv2);
+    if(t4===0)c.moveTo(x2,y2);else c.lineTo(x2,y2);
+  }
+  c.strokeStyle='#1e3a5f';c.stroke();
+
+  var segments=[];
+  for(var t5=0;t5<=totalH;t5+=.25){
+    var cv3=getConcAtTime(r,ml,t5);
+    if(cv3>CSS_SOFT&&cv3<=CSS_HARD){
+      if(segments.length===0||segments[segments.length-1].type!=='soft'){segments.push({type:'soft',pts:[]});}
+      segments[segments.length-1].pts.push({x:xS(t5),y:yS(cv3)});
+    }else if(cv3>CSS_HARD){
+      if(segments.length===0||segments[segments.length-1].type!=='hard'){segments.push({type:'hard',pts:[]});}
+      segments[segments.length-1].pts.push({x:xS(t5),y:yS(cv3)});
+    }else{
+      if(segments.length>0)segments.push({type:'gap',pts:[]});
+    }
+  }
+  segments.forEach(function(seg){
+    if(seg.pts.length<2)return;
+    c.beginPath();c.moveTo(seg.pts[0].x,seg.pts[0].y);
+    for(var i=1;i<seg.pts.length;i++)c.lineTo(seg.pts[i].x,seg.pts[i].y);
+    c.strokeStyle=seg.type==='hard'?'rgba(220,38,38,.8)':'rgba(217,119,6,.8)';
+    c.lineWidth=3;c.stroke();
+  });
+
+  if(cSmp!==null){
+    var sx=xS(tSmp),sy=yS(cSmp);
+    drawDiamond(c,sx,sy,9,'#2563eb','#fff',2.5);
+    c.fillStyle='#1e40af';c.textAlign='left';c.font='11px Segoe UI,Meiryo,sans-serif';
+    c.fillText('採血 '+cSmp.toFixed(1)+'μg/mL',sx+14,sy-5);
+  }
+
+  if(barTime!==null&&barTime>=0&&barTime<=totalH){
+    var bx=xS(barTime),bc=getConcAtTime(r,ml,barTime),by=yS(bc);
+    var bZone=getCssZone(bc);
+
+    c.setLineDash([2,2]);c.strokeStyle='rgba(139,92,246,.7)';c.lineWidth=1.5;
+    c.beginPath();c.moveTo(bx,pad.top);c.lineTo(bx,H-pad.bottom);c.stroke();
+    c.setLineDash([]);
+    c.setLineDash([2,4]);c.strokeStyle='rgba(139,92,246,.35)';c.lineWidth=1;
+    c.beginPath();c.moveTo(pad.left,by);c.lineTo(bx,by);c.stroke();
+    c.setLineDash([]);
+
+    var dotColor=bZone==='hard'?'#dc2626':bZone==='soft'?'#d97706':bZone==='low'?'#3b82f6':'#7c3aed';
+    c.fillStyle=dotColor;c.beginPath();c.arc(bx,by,7,0,Math.PI*2);c.fill();
+    c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(bx,by,7,0,Math.PI*2);c.stroke();
+
+    var txt1='t = '+barTime.toFixed(1)+' h';
+    var txt2='C = '+bc.toFixed(1)+' μg/mL';
+    var phase=barTime<=tL?'（ローディング中）':'（持続投与中）';
+    var overTxt='';
+    if(bZone==='hard')overTxt='🚫 危険域';
+    else if(bZone==='soft')overTxt='⚠ 注意域';
+    else if(bZone==='low')overTxt='⚠ 目標下限未満';
+    c.font='bold 12px Segoe UI,Meiryo,sans-serif';
+    var tw=Math.max(c.measureText(txt1).width,c.measureText(txt2).width,c.measureText(phase).width)+18;
+    if(overTxt)tw=Math.max(tw,c.measureText(overTxt).width+18);
+    var bW=tw,bH=overTxt?72:58;
+    var bxPos=bx+14,byPos=by-bH-12;
+    if(bxPos+bW>W-pad.right)bxPos=bx-bW-14;
+    if(byPos<pad.top)byPos=by+18;
+    if(byPos+bH>H-pad.bottom)byPos=H-pad.bottom-bH-4;
+
+    c.fillStyle='rgba(0,0,0,.08)';rrect(c,bxPos+2,byPos+2,bW,bH,8);c.fill();
+    var bgCol=bZone==='hard'?'rgba(255,235,235,.97)':bZone==='soft'?'rgba(255,251,235,.97)':bZone==='low'?'rgba(239,246,255,.97)':'rgba(255,255,255,.95)';
+    c.fillStyle=bgCol;rrect(c,bxPos,byPos,bW,bH,8);c.fill();
+    var borderCol=bZone==='hard'?'#ef4444':bZone==='soft'?'#f59e0b':bZone==='low'?'#3b82f6':'#7c3aed';
+    c.strokeStyle=borderCol;c.lineWidth=2;rrect(c,bxPos,byPos,bW,bH,8);c.stroke();
+
+    c.textAlign='left';
+    c.fillStyle='#6d28d9';c.font='bold 11px Segoe UI,Meiryo,sans-serif';
+    c.fillText(txt1,bxPos+9,byPos+17);
+    c.fillStyle=bZone==='hard'?'#dc2626':bZone==='soft'?'#b45309':bZone==='low'?'#1e40af':'#4c1d95';
+    c.font='bold 13px Segoe UI,Meiryo,sans-serif';
+    c.fillText(txt2,bxPos+9,byPos+35);
+    c.fillStyle='#7c3aed';c.font='10px Segoe UI,Meiryo,sans-serif';
+    c.fillText(phase,bxPos+9,byPos+51);
+    if(overTxt){c.fillStyle=bZone==='hard'?'#dc2626':bZone==='soft'?'#b45309':'#1e40af';c.font='bold 10px Segoe UI,Meiryo,sans-serif';c.fillText(overTxt,bxPos+9,byPos+65);}
+  }
+
+  c.fillStyle='#334155';c.font='bold 12px Segoe UI,Meiryo,sans-serif';c.textAlign='center';
+  c.fillText('時間 (h)',pad.left+gW/2,H-8);
+  c.save();c.translate(14,pad.top+gH/2);c.rotate(-Math.PI/2);c.fillText('血中濃度 (μg/mL)',0,0);c.restore();
+
+  c.fillStyle='#64748b';c.font='11px Segoe UI,Meiryo,sans-serif';c.textAlign='center';
+  for(var t6=0;t6<=totalH;t6+=xSt)c.fillText(t6,xS(t6),H-pad.bottom+16);
+  c.textAlign='right';
+  for(var v4=0;v4<=maxC;v4+=5){
+    if(v4===CSS_HARD){c.fillStyle='#dc2626';c.font='bold 11px Segoe UI,Meiryo,sans-serif';}
+    else if(v4===CSS_SOFT){c.fillStyle='#b45309';c.font='bold 11px Segoe UI,Meiryo,sans-serif';}
+    else if(v4===CSS_LOWER){c.fillStyle='#2563eb';c.font='bold 11px Segoe UI,Meiryo,sans-serif';}
+    else{c.fillStyle='#64748b';c.font='11px Segoe UI,Meiryo,sans-serif';}
+    c.fillText(v4,pad.left-6,yS(v4)+4);
+  }
+
+  c.strokeStyle='#94a3b8';c.lineWidth=1;c.beginPath();c.moveTo(pad.left,pad.top);c.lineTo(pad.left,H-pad.bottom);c.lineTo(W-pad.right,H-pad.bottom);c.stroke();
+
+  var modelShort={yasuhara:'Yasuhara',oshima:'Oshima',winter:'Winter'};
+  c.fillStyle='#1e3a5f';c.font='bold 11px Segoe UI,Meiryo,sans-serif';c.textAlign='center';
+  c.fillText('VCM持続投与 血中濃度推移 ['+modelShort[vdModel]+' Vd='+r.vd.toFixed(1)+'L | LD '+r.ld+'mg/'+r.ldTime+'h → CI '+ml+'mL/h ('+mg.toFixed(0)+'mg/h)]',W/2,16);
+}
+
+function getTimeFromEvent(e){
+  var cv=document.getElementById('chart'),rect=cv.getBoundingClientRect();
+  var cx;
+  if(e.touches&&e.touches.length>0)cx=e.touches[0].clientX;
+  else if(e.changedTouches&&e.changedTouches.length>0)cx=e.changedTouches[0].clientX;
+  else cx=e.clientX;
+  var x=cx-rect.left,cl2=chartLayout;
+  if(!cl2.gW)return null;
+  var px=x-cl2.pad.left;
+  if(px<0||px>cl2.gW)return null;
+  return(px/cl2.gW)*cl2.totalH;
+}
+function onChartMove(e){if(!currentResult)return;barTime=getTimeFromEvent(e);drawChart(currentResult,currentMaintMl);}
+function onChartLeave(){if(!currentResult)return;barTime=null;drawChart(currentResult,currentMaintMl);}
+
+window.addEventListener('load',function(){
+  var cv=document.getElementById('chart');
+  cv.addEventListener('mousemove',onChartMove);
+  cv.addEventListener('mouseleave',onChartLeave);
+  cv.addEventListener('touchstart',function(e){e.preventDefault();onChartMove(e);},{passive:false});
+  cv.addEventListener('touchmove',function(e){e.preventDefault();onChartMove(e);},{passive:false});
+  cv.addEventListener('touchend',function(){});
+  updateVdDisplay();
+  runCalc();
+});
+window.addEventListener('resize',function(){if(currentResult)drawChart(currentResult,currentMaintMl);});
+</script>
+</body>
+</html>
